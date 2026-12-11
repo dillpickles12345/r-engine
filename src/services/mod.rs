@@ -30,6 +30,9 @@ pub mod pathfinding;
 mod pathfinding_tests;
 pub mod physics;
 pub(crate) mod players;
+pub mod proximity_prompts;
+#[cfg(test)]
+mod proximity_prompts_tests;
 pub mod query;
 pub(crate) mod collections;
 pub(crate) mod reflection_data;
@@ -1048,6 +1051,8 @@ pub fn install(engine: &Rc<Engine>) {
     crate::animation::install(engine, &mut behaviors);
     crate::meshes::install(engine, &mut behaviors);
     input_actions::install(engine, &mut behaviors);
+    // ProximityPrompts shown and held on a playing client
+    proximity_prompts::install(engine, &mut behaviors);
     crate::path2d::install(engine, &mut behaviors);
     // StyleSheets, StyleRules, StyleDerives and StyleQueries: their tables and lists (styles/mod.rs)
     crate::styles::install(engine, &mut behaviors);
