@@ -10994,8 +10994,8 @@ fn the_hosts_mouse_record_moves_and_fires_the_player_mouse() {
 
 /// A playing client's ClickDetectors (world/click_detectors.rs): the host's move onto a part with one, in the character's reach,
 /// fires MouseHoverEnter with the local player, a left press and release on it MouseClick, a right one RightMouseClick (a 0.747
-/// client: r-interface's play scenario "World input/click detector"); out of reach, or the input taken by the GUI, it is
-/// left, and a release away from the press's detector clicks nothing.
+/// client: r-interface's play scenario "World input/click detector"); out of reach, or a move taken by the GUI, it is
+/// left; a press or release the host processed leaves the hover as it is and clicks nothing.
 #[test]
 fn click_detectors_hear_the_hosts_mouse() {
     let (lua, engine) = start_play();
@@ -11056,10 +11056,23 @@ fn click_detectors_hear_the_hosts_mouse() {
     super::click_detectors::button(&engine, 2, true, true);
     super::click_detectors::button(&engine, 2, false, true);
     logged("MouseClick player, RightMouseClick player");
-    // the GUI took the press: the mouse leaves the detector, and the release back on it clicks nothing
+    // the host processed the press (a GUI object or a binding took it) under the still mouse: the hover stays, and the free
+    // release clicks nothing; nor does a processed release after a free press
     super::click_detectors::button(&engine, 1, true, false);
     super::click_detectors::button(&engine, 1, false, true);
-    logged("MouseHoverLeave player, MouseHoverEnter player");
+    logged("");
+    super::click_detectors::button(&engine, 1, true, true);
+    super::click_detectors::button(&engine, 1, false, false);
+    logged("");
+    // the mouse still over it, a free press and release clicks
+    super::click_detectors::button(&engine, 1, true, true);
+    super::click_detectors::button(&engine, 1, false, true);
+    logged("MouseClick player");
+    // a move the GUI took leaves it, a free one comes back
+    super::click_detectors::pointer(&engine, false);
+    logged("MouseHoverLeave player");
+    super::click_detectors::pointer(&engine, true);
+    logged("MouseHoverEnter player");
     // out of reach
     run(&lua, &engine, "shared.ClickDetector.MaxActivationDistance = 20");
     super::click_detectors::pointer(&engine, true);
