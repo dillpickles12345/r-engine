@@ -14,9 +14,9 @@
 //!   character's PrimaryPart, and, with RequiresLineOfSight, with no part between the CurrentCamera and that position but the
 //!   local character's and the prompt's own (the part it is in, or a Model's parts), while ProximityPromptService.Enabled.
 //!   Which parts block the line is not measured: those a default Raycast sees (CanQuery, and CanCollide as the index reads
-//!   them), whatever their Transparency. Of
-//!   those, the nearest first: an AlwaysShow prompt is shown; a OneGlobally one when no other is yet (AlwaysShow ones aside), and
-//!   then no other; a OnePerButton one when no other of its key is; up to the service's MaxPromptsVisible. A prompt that came to
+//!   them), whatever their Transparency. Of those, the nearest first: an AlwaysShow prompt is shown; a OneGlobally one when no
+//!   other is yet (AlwaysShow ones aside), and then no other; a OnePerButton one when no other of its key is; up to the
+//!   service's MaxPromptsVisible. A prompt that left the Workspace (destroyed too) is no longer shown. A prompt that came to
 //!   be shown fires PromptShown(inputType) and the service's PromptShown(prompt, inputType), after the frame's PromptHidden; one
 //!   that no longer is fires PromptHidden and the service's PromptHidden(prompt), and its hold ends. The inputType is the
 //!   device's (UserInputService.PreferredInput): Keyboard on a desktop, Gamepad, Touch.
