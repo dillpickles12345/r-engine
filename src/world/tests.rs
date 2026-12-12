@@ -10992,6 +10992,80 @@ fn the_hosts_mouse_record_moves_and_fires_the_player_mouse() {
     );
 }
 
+/// A playing client's ClickDetectors (world/click_detectors.rs): the host's move onto a part with one, in the character's reach,
+/// fires MouseHoverEnter with the local player, a left press and release on it MouseClick, a right one RightMouseClick (a 0.747
+/// client: r-interface's play scenario "World input/click detector"); out of reach, or the input taken by the GUI, it is
+/// left, and a release away from the press's detector clicks nothing.
+#[test]
+fn click_detectors_hear_the_hosts_mouse() {
+    let (lua, engine) = start_play();
+    let record: LuaTable = engine.lua.borrow().shared.as_ref().expect("shared").raw_get("__rInterfaceMouse").expect("the host's record");
+    record.raw_set("X", 300.0).unwrap();
+    record.raw_set("Y", 200.0).unwrap();
+    run(
+        &lua,
+        &engine,
+        r##"
+        local Player = game:GetService("Players").LocalPlayer
+        local Ray = Player:GetMouse().UnitRay
+        local Character = Instance.new("Model")
+        Instance.new("Humanoid").Parent = Character
+        local Root = Instance.new("Part")
+        Root.Name = "HumanoidRootPart"
+        Root.Anchored = true
+        Root.CFrame = CFrame.new(Ray.Origin - Vector3.new(0, 10, 0))
+        Root.Parent = Character
+        Character.Parent = workspace
+        Player.Character = Character
+        -- a Model's detector serves its parts
+        local Wall = Instance.new("Model")
+        local Part = Instance.new("Part")
+        Part.Anchored = true
+        Part.Size = Vector3.new(100, 100, 1)
+        Part.CFrame = CFrame.lookAt(Ray.Origin + Ray.Direction * 30, Ray.Origin + Ray.Direction * 31)
+        Part.Parent = Wall
+        local Detector = Instance.new("ClickDetector")
+        Detector.MaxActivationDistance = 100
+        Detector.Parent = Wall
+        Wall.Parent = workspace
+        workspace:Raycast(Vector3.new(1000, 1000, 1000), Vector3.yAxis)
+        local Log = {}
+        shared.ClickLog = Log
+        shared.ClickDetector = Detector
+        for _, Event in { "MouseHoverEnter", "MouseHoverLeave", "MouseClick", "RightMouseClick" } do
+            Detector[Event]:Connect(function(Who)
+                table.insert(Log, Event .. " " .. (if Who == Player then "player" else tostring(Who)))
+            end)
+        end
+        "##,
+    );
+    let frame = || crate::scheduler::step(&lua, &engine, Some(1.0 / 60.0)).expect("step");
+    let logged = |expected: &str| {
+        frame();
+        let shared: LuaTable = engine.lua.borrow().shared.as_ref().expect("shared globals").get("shared").expect("shared");
+        let log: LuaTable = shared.raw_get("ClickLog").expect("the log");
+        let lines: Vec<String> = log.sequence_values::<String>().map(Result::unwrap).collect();
+        assert_eq!(lines.join(", "), expected);
+        run(&lua, &engine, "table.clear(shared.ClickLog)");
+    };
+    super::click_detectors::pointer(&engine, true);
+    logged("MouseHoverEnter player");
+    super::click_detectors::pointer(&engine, true);
+    super::click_detectors::button(&engine, 1, true, true);
+    super::click_detectors::button(&engine, 1, false, true);
+    super::click_detectors::button(&engine, 2, true, true);
+    super::click_detectors::button(&engine, 2, false, true);
+    logged("MouseClick player, RightMouseClick player");
+    // the GUI took the press: the mouse leaves the detector, and the release back on it clicks nothing
+    super::click_detectors::button(&engine, 1, true, false);
+    super::click_detectors::button(&engine, 1, false, true);
+    logged("MouseHoverLeave player, MouseHoverEnter player");
+    // out of reach
+    run(&lua, &engine, "shared.ClickDetector.MaxActivationDistance = 20");
+    super::click_detectors::pointer(&engine, true);
+    logged("MouseHoverLeave player");
+}
+
 #[test]
 fn the_player_mouse_is_made_on_the_first_get_mouse() {
     // one made at start would take an instance serial before every other instance's (GetDebugId, a host's node ids)

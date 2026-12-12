@@ -1011,6 +1011,8 @@ pub struct State {
     pub sounds: world::sound::Sounds,
     /// A client's own character's mood track (world/character_mood.rs; none until its Character changes)
     pub(crate) mood: Option<Box<world::character_mood::Mood>>,
+    /// What a client's mouse is over and pressed among the ClickDetectors (world/click_detectors.rs)
+    pub(crate) click_detectors: world::click_detectors::Pointer,
     /// The Terrain's voxels (world::terrain)
     pub terrain: world::terrain::Voxels,
     /// The spatial queries' indexes: each world's parts in a grid of its own (world::broadphase)
@@ -1483,6 +1485,7 @@ impl Engine {
                 humanoids: Default::default(),
                 sounds: Default::default(),
                 mood: None,
+                click_detectors: Default::default(),
                 terrain: Default::default(),
                 spatial: Default::default(),
                 localization: Default::default(),

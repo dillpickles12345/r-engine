@@ -148,26 +148,7 @@ fn pointed(engine: &Engine, target_filter: Option<NameId>, mouse: InstanceId, or
         Some(Value::Instance(skip)) => Some(skip),
         _ => None,
     };
-    let world = query::refresh(engine);
-    let reach = direction * REACH;
-    let length = reach.length();
-    // (the parts the ray meets, in the Workspace's order)
-    let mut entered: Vec<(query::Solid, f32, Vec3)> = Vec::new();
-    // (a ray that is not finite, from a camera whose CFrame is not, meets nothing and tests no part, as a Raycast's)
-    // (a part waiting for the spatial index is in no cell yet)
-    if let Some(world) = world
-        && origin.is_finite()
-        && reach.is_finite()
-        && length.is_finite()
-    {
-        query::walk_ray(engine, world, origin, reach, |parts, _| {
-            for (_, entry, _) in parts {
-                if let Some((t, local)) = query::ray_solid(&entry.solid, origin, reach, 0.0) {
-                    entered.push((entry.solid, t, local));
-                }
-            }
-        });
-    }
+    let (entered, length) = met(engine, origin, direction);
     // (query::cast_ray's choice among the parts TargetFilter leaves, the first of equals; and how far along the ray each part
     // under TargetFilter is)
     let mut best: Option<(f32, &query::Solid, Vec3)> = None;
@@ -205,6 +186,47 @@ fn pointed(engine: &Engine, target_filter: Option<NameId>, mouse: InstanceId, or
         }
         None => (origin + direction * REACH, None),
     }
+}
+
+/// The parts the mouse's ray from `origin` along `direction` meets within [`REACH`], in the Workspace's order, each with how far
+/// along the reach it is and its face's normal in the part's frame; and the reach's length. The index is brought up to the dom's
+/// changes and nothing is taken into it, nor charged ([`pointed`]).
+fn met(engine: &Engine, origin: Vec3, direction: Vec3) -> (Vec<(query::Solid, f32, Vec3)>, f32) {
+    let world = query::refresh(engine);
+    let reach = direction * REACH;
+    let length = reach.length();
+    let mut entered: Vec<(query::Solid, f32, Vec3)> = Vec::new();
+    // (a ray that is not finite, from a camera whose CFrame is not, meets nothing and tests no part, as a Raycast's)
+    // (a part waiting for the spatial index is in no cell yet)
+    if let Some(world) = world
+        && origin.is_finite()
+        && reach.is_finite()
+        && length.is_finite()
+    {
+        query::walk_ray(engine, world, origin, reach, |parts, _| {
+            for (_, entry, _) in parts {
+                if let Some((t, local)) = query::ray_solid(&entry.solid, origin, reach, 0.0) {
+                    entered.push((entry.solid, t, local));
+                }
+            }
+        });
+    }
+    (entered, length)
+}
+
+/// The part the mouse points at and where its ray meets it: `Target` and `Hit` with no TargetFilter, the first of equals in the
+/// Workspace's order, charging nothing (what a client's ClickDetectors look for: world/click_detectors.rs)
+pub(crate) fn pointed_part(engine: &Engine) -> Option<(InstanceId, Vec3)> {
+    let (origin, direction) = unit_ray(engine);
+    let (entered, length) = met(engine, origin, direction);
+    let mut best: Option<(f32, InstanceId)> = None;
+    for (solid, t, _) in &entered {
+        let distance = length * t;
+        if best.is_none_or(|(nearest, _)| distance < nearest) {
+            best = Some((distance, solid.part));
+        }
+    }
+    best.map(|(distance, part)| (part, origin + direction * distance))
 }
 
 /// The NormalId of a face from its normal in the part's frame (the largest component).
